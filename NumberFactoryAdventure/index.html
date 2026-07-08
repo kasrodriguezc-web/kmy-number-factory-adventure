@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<title>Number Factory Adventure — Place Value Game</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ============================================================
+     GLOBAL BACKGROUND (visible behind every screen)
+============================================================ -->
+<div class="sky" aria-hidden="true">
+  <svg class="cloud cloud-a" viewBox="0 0 200 100"><use href="#tpl-cloud"/></svg>
+  <svg class="cloud cloud-b" viewBox="0 0 200 100"><use href="#tpl-cloud"/></svg>
+  <svg class="cloud cloud-c" viewBox="0 0 200 100"><use href="#tpl-cloud"/></svg>
+  <div class="balloon balloon-a"></div>
+  <div class="balloon balloon-b"></div>
+  <div class="balloon balloon-c"></div>
+</div>
+
+<!-- Reusable SVG symbol templates -->
+<svg id="svgDefsRoot" width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="tpl-cloud" viewBox="0 0 200 100">
+      <path fill="#ffffff" d="M40 70 a30 30 0 0 1 0-60 a25 25 0 0 1 45-10 a30 30 0 0 1 55 15 a24 24 0 0 1 0 55 z"/>
+    </symbol>
+    <symbol id="tpl-star" viewBox="0 0 100 100">
+      <path d="M50 4 L61 37 L96 37 L67 58 L78 92 L50 71 L22 92 L33 58 L4 37 L39 37 Z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- Live region for screen-reader announcements -->
+<div id="liveRegion" class="sr-only" aria-live="polite"></div>
+
+<!-- Confetti canvas overlays everything -->
+<canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+<!-- ============================================================
+     HOME SCREEN
+============================================================ -->
+<main id="screen-home" class="screen active">
+  <div class="factory-scene" aria-hidden="true">
+    <div class="conveyor"></div>
+    <svg class="factory-building" viewBox="0 0 420 220">
+      <rect x="30" y="90" width="360" height="120" rx="10" fill="#7c6cf0"/>
+      <rect x="60" y="60" width="90" height="150" rx="8" fill="#6753e0"/>
+      <rect x="60" y="20" width="18" height="50" fill="#5b45cc"/>
+      <rect x="100" y="10" width="18" height="60" fill="#5b45cc"/>
+      <circle class="smoke s1" cx="69" cy="12" r="10" fill="#ffffff" opacity="0.85"/>
+      <circle class="smoke s2" cx="109" cy="4" r="8" fill="#ffffff" opacity="0.75"/>
+      <rect x="185" y="120" width="46" height="46" rx="8" fill="#ffd23f" stroke="#e0a800" stroke-width="3"/>
+      <rect x="250" y="120" width="46" height="46" rx="8" fill="#4ee1c1" stroke="#1fb89a" stroke-width="3"/>
+      <rect x="315" y="120" width="46" height="46" rx="8" fill="#ff8fb1" stroke="#e0567f" stroke-width="3"/>
+      <rect x="30" y="196" width="360" height="14" fill="#5b45cc"/>
+      <text x="210" y="105" text-anchor="middle" class="factory-sign">NUMBER FACTORY</text>
+    </svg>
+  </div>
+
+  <div class="home-card">
+    <h1 class="game-title">Number Factory <span>Adventure</span></h1>
+    <p class="game-subtitle">Build big numbers with Brix the Robot!</p>
+
+    <div id="brixHome" class="brix-wrap"></div>
+
+    <nav class="home-buttons" aria-label="Main menu">
+      <button class="btn btn-primary btn-lg" id="btnStart">▶ Start Game</button>
+      <button class="btn btn-secondary" id="btnTeacher">📋 Teacher Mode</button>
+      <button class="btn btn-secondary" id="btnSettings">⚙ Settings</button>
+      <button class="btn btn-icon" id="btnSound" aria-pressed="true" aria-label="Toggle sound">🔊</button>
+      <button class="btn btn-icon" id="btnFullscreen" aria-label="Toggle fullscreen">⛶</button>
+    </nav>
+  </div>
+</main>
+
+<!-- ============================================================
+     MODE SELECT SCREEN
+============================================================ -->
+<main id="screen-modes" class="screen">
+  <div class="panel">
+    <button class="btn btn-back" data-back="screen-home">← Back</button>
+    <h2 class="panel-title">Choose Your Challenge</h2>
+    <div class="mode-grid">
+      <button class="mode-card" data-mode="build">
+        <span class="mode-emoji" aria-hidden="true">🧱</span>
+        <span class="mode-name">Build the Number</span>
+        <span class="mode-desc">Drag pieces to build the number</span>
+      </button>
+      <button class="mode-card" data-mode="count">
+        <span class="mode-emoji" aria-hidden="true">🔢</span>
+        <span class="mode-name">Count the Objects</span>
+        <span class="mode-desc">Count blocks, rods &amp; stars</span>
+      </button>
+      <button class="mode-card" data-mode="missing">
+        <span class="mode-emoji" aria-hidden="true">❓</span>
+        <span class="mode-name">Missing Digit</span>
+        <span class="mode-desc">Find the missing digit</span>
+      </button>
+      <button class="mode-card" data-mode="expanded">
+        <span class="mode-emoji" aria-hidden="true">➕</span>
+        <span class="mode-name">Expanded Form</span>
+        <span class="mode-desc">Match 300 + 50 + 2 to 352</span>
+      </button>
+      <button class="mode-card" data-mode="word">
+        <span class="mode-emoji" aria-hidden="true">🔤</span>
+        <span class="mode-name">Word Form</span>
+        <span class="mode-desc">Match the number to its words</span>
+      </button>
+      <button class="mode-card" data-mode="compare">
+        <span class="mode-emoji" aria-hidden="true">⚖️</span>
+        <span class="mode-name">Compare Numbers</span>
+        <span class="mode-desc">Which number is greater?</span>
+      </button>
+    </div>
+
+    <h3 class="panel-subtitle">Difficulty</h3>
+    <div class="difficulty-row" role="radiogroup" aria-label="Difficulty level">
+      <button class="chip" data-diff="easy">Easy</button>
+      <button class="chip" data-diff="medium">Medium</button>
+      <button class="chip" data-diff="hard">Hard</button>
+      <button class="chip" data-diff="challenge">Challenge</button>
+    </div>
+  </div>
+</main>
+
+<!-- ============================================================
+     GAME SCREEN
+============================================================ -->
+<main id="screen-game" class="screen">
+  <header class="game-hud">
+    <button class="btn btn-back" data-back="screen-modes">← Menu</button>
+    <div class="hud-stat"><span class="hud-icon">⭐</span><span id="hudScore">0</span></div>
+    <div class="hud-stat"><span class="hud-icon">🪙</span><span id="hudCoins">0</span></div>
+    <div class="hud-stat hud-streak"><span class="hud-icon">🔥</span><span id="hudStreak">0</span></div>
+    <button class="btn btn-icon" id="btnSpeak" aria-label="Hear the number">🔊</button>
+    <button class="btn btn-icon" id="btnHint" aria-label="Get a hint">💡</button>
+  </header>
+
+  <div id="brixGame" class="brix-wrap brix-game"></div>
+  <div id="brixSpeech" class="brix-speech-bubble" hidden></div>
+
+  <section class="question-banner">
+    <h2 id="questionPrompt">Build the Number</h2>
+    <div id="questionTarget" class="question-target">352</div>
+  </section>
+
+  <!-- ---------- BUILD MODE WORKSPACE ---------- -->
+  <section id="buildWorkspace" class="build-workspace">
+    <div class="tray" id="pieceTray" aria-label="Available pieces"></div>
+
+    <div class="columns">
+      <div class="column" id="zone-hundreds" data-zone="hundreds">
+        <div class="column-label">Hundreds</div>
+        <div class="column-drop" data-zone="hundreds"></div>
+        <div class="column-count"><span id="countHundreds">0</span></div>
+      </div>
+      <div class="column" id="zone-tens" data-zone="tens">
+        <div class="column-label">Tens</div>
+        <div class="column-drop" data-zone="tens"></div>
+        <div class="column-count"><span id="countTens">0</span></div>
+      </div>
+      <div class="column" id="zone-ones" data-zone="ones">
+        <div class="column-label">Ones</div>
+        <div class="column-drop" data-zone="ones"></div>
+        <div class="column-count"><span id="countOnes">0</span></div>
+      </div>
+    </div>
+
+    <div class="expanded-form" id="expandedForm" hidden>
+      <span id="expH">300</span><span class="op">+</span><span id="expT">50</span><span class="op">+</span><span id="expO">2</span><span class="op">=</span><span id="expTotal">352</span>
+    </div>
+
+    <button class="btn btn-primary btn-check" id="btnCheck">Check My Answer</button>
+  </section>
+
+  <!-- ---------- GENERIC CHOICE WORKSPACE (count / missing / expanded / word / compare) ---------- -->
+  <section id="choiceWorkspace" class="choice-workspace" hidden>
+    <div id="choiceVisual" class="choice-visual"></div>
+    <div id="choiceOptions" class="choice-options" role="group" aria-label="Answer options"></div>
+  </section>
+
+  <div id="feedbackBanner" class="feedback-banner" hidden></div>
+</main>
+
+<!-- ============================================================
+     TEACHER DASHBOARD
+============================================================ -->
+<main id="screen-teacher" class="screen">
+  <div class="panel">
+    <button class="btn btn-back" data-back="screen-home">← Back</button>
+    <h2 class="panel-title">Teacher Dashboard</h2>
+
+    <div class="stat-grid">
+      <div class="stat-card"><span class="stat-value" id="statScore">0</span><span class="stat-label">Score</span></div>
+      <div class="stat-card"><span class="stat-value" id="statCorrect">0</span><span class="stat-label">Correct</span></div>
+      <div class="stat-card"><span class="stat-value" id="statWrong">0</span><span class="stat-label">Wrong</span></div>
+      <div class="stat-card"><span class="stat-value" id="statAccuracy">0%</span><span class="stat-label">Accuracy</span></div>
+      <div class="stat-card"><span class="stat-value" id="statAvgTime">0s</span><span class="stat-label">Avg. Response Time</span></div>
+      <div class="stat-card"><span class="stat-value" id="statQuestions">0</span><span class="stat-label">Questions Answered</span></div>
+      <div class="stat-card"><span class="stat-value" id="statDifficulty">Easy</span><span class="stat-label">Difficulty Level</span></div>
+      <div class="stat-card"><span class="stat-value" id="statBadges">0</span><span class="stat-label">Badges Earned</span></div>
+    </div>
+
+    <h3 class="panel-subtitle">Badges</h3>
+    <div id="badgeShelf" class="badge-shelf"></div>
+
+    <button class="btn btn-danger" id="btnResetStats">Reset Student Progress</button>
+  </div>
+</main>
+
+<!-- ============================================================
+     SETTINGS SCREEN
+============================================================ -->
+<main id="screen-settings" class="screen">
+  <div class="panel">
+    <button class="btn btn-back" data-back="screen-home">← Back</button>
+    <h2 class="panel-title">Settings</h2>
+
+    <div class="settings-row">
+      <label for="toggleSound">Sound Effects</label>
+      <input type="checkbox" id="toggleSound" class="switch" checked>
+    </div>
+    <div class="settings-row">
+      <label for="toggleMusic">Background Music</label>
+      <input type="checkbox" id="toggleMusic" class="switch">
+    </div>
+    <div class="settings-row">
+      <label for="toggleSpeech">Speak Numbers Aloud</label>
+      <input type="checkbox" id="toggleSpeech" class="switch" checked>
+    </div>
+    <div class="settings-row">
+      <label for="toggleContrast">High Contrast Mode</label>
+      <input type="checkbox" id="toggleContrast" class="switch">
+    </div>
+    <div class="settings-row">
+      <label for="selectDifficulty">Default Difficulty</label>
+      <select id="selectDifficulty">
+        <option value="easy">Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard">Hard</option>
+        <option value="challenge">Challenge</option>
+      </select>
+    </div>
+  </div>
+</main>
+
+<!-- ============================================================
+     CELEBRATION / REWARD OVERLAY
+============================================================ -->
+<div id="rewardOverlay" class="reward-overlay" hidden>
+  <div class="reward-card">
+    <div id="rewardIcon" class="reward-icon">🏆</div>
+    <h2 id="rewardTitle">New Badge!</h2>
+    <p id="rewardText">Number Hero</p>
+    <button class="btn btn-primary" id="btnRewardClose">Yay!</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
